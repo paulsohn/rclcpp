@@ -107,6 +107,22 @@ TEST_F(TestSubscription, construction_and_destruction) {
   }
 }
 
+TEST_F(TestSubscription, weak_subscription_handle_does_not_retain_node)
+{
+  initialize();
+  using test_msgs::msg::Empty;
+  auto sub = node_->create_subscription<Empty>("topic", 1, [](Empty::ConstSharedPtr) {});
+  std::weak_ptr<rcl_subscription_t> observer = sub->get_subscription_handle();
+  std::weak_ptr<rcl_node_t> node_handle =
+    node_->get_node_base_interface()->get_shared_rcl_node_handle();
+
+  node_.reset();
+  EXPECT_FALSE(node_handle.expired());
+  sub.reset();
+  EXPECT_TRUE(observer.expired());
+  EXPECT_TRUE(node_handle.expired());
+}
+
 /*
    Testing subscription creation signatures.
  */
